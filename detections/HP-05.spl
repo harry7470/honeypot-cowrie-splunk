@@ -1,0 +1,10 @@
+# HP-05 List-based brute force (T1110)
+# Severity: Low | Schedule: every 15 min | Throttle: 24h per src_ip
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m (eventid=cowrie.login.failed OR eventid=cowrie.login.success)
+| stats count AS attempts dc(username) AS users dc(password) AS passwords min(_time) AS first max(_time) AS last by src_ip
+| where attempts>=50 AND users>=10
+| rex field=src_ip "^(?<subnet>\d+\.\d+\.\d+)\."
+| eval subnet=subnet.".0/24", mitre="T1110 Brute Force (list-based; likely T1110.004)"
+| convert ctime(first) ctime(last)
+| sort -attempts

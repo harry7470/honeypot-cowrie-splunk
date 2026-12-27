@@ -1,0 +1,9 @@
+# HP-06 Hardware profiling (T1082)
+# Severity: Medium | Schedule: every 15 min | Throttle: 24h per src_ip
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m eventid=cowrie.command.input (input="*nproc*" OR input="*/proc/cpuinfo*" OR input="*lscpu*" OR input="*nvidia-smi*" OR input="*lspci*" OR input="*dmidecode*" OR input="*meminfo*" OR input="*free -*") NOT [search `hp` earliest=-30d eventid=cowrie.command.input (input="*_filter_*" OR input="*NSpid*") | dedup src_ip | fields src_ip]
+| eval profile=case(like(input,"%CPU:%s%"),"uname + CPU-count one-liner", like(input,"%__SSHB_%"),"marker-wrapped prober (Finding 8)", like(input,"%hypervisor_flag%"),"hypervisor/DMI check", true(),"other hardware check")
+| stats count dc(session) AS sessions values(profile) AS profile min(_time) AS first max(_time) AS last by src_ip
+| eval mitre="T1082 System Information Discovery"
+| convert ctime(first) ctime(last)
+| sort -sessions

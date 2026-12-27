@@ -1,0 +1,7 @@
+# HP-01 SSH key persistence (authorized_keys)
+# Severity: High | Schedule: every 15 min | Throttle: 24h per src_ip
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m eventid=cowrie.command.input input="*authorized_keys*"
+| stats count min(_time) AS first max(_time) AS last values(session) AS sessions values(input) AS commands by src_ip
+| eval mitre="T1098.004 SSH Authorized Keys", key_tag=if(match(commands,"mdrfckr"),"Outlaw (mdrfckr)","unknown")
+| convert ctime(first) ctime(last)

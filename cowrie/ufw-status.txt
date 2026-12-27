@@ -1,0 +1,19 @@
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22222/tcp                  ALLOW IN    Anywhere                  
+2222/tcp                   ALLOW IN    Anywhere                  
+22222/tcp (v6)             ALLOW IN    Anywhere (v6)             
+2222/tcp (v6)              ALLOW IN    Anywhere (v6)             
+
+25/tcp                     DENY OUT    Anywhere                  
+465/tcp                    DENY OUT    Anywhere                  
+587/tcp                    DENY OUT    Anywhere                  
+25/tcp (v6)                DENY OUT    Anywhere (v6)             
+465/tcp (v6)               DENY OUT    Anywhere (v6)             
+587/tcp (v6)               DENY OUT    Anywhere (v6)             
+

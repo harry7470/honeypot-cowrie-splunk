@@ -1,0 +1,11 @@
+# HP-03 Drop-and-execute test (write, chmod, run)
+# Severity: Medium | Schedule: every 15 min | Throttle: 24h per src_ip
+# Detects writing a file, making it executable and running it in one chain (MITRE T1059.004, T1222.002). Seen from the 18-IP fingerprinting toolkit as a capability test before payload delivery.
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m eventid=cowrie.command.input input="*chmod*"
+| regex input="(>|tee )\s*\S+.*chmod\s+(\+x|[0-7]{3,4}).*(\./|sh |bash )"
+| rex field=input "(?<drop_exec>>\s*\S+\s*&&\s*chmod\s+\S+\s+\S+\s*&&\s*(\./|sh |bash )\S*)"
+| stats count dc(session) AS sessions min(_time) AS first max(_time) AS last values(drop_exec) AS technique by src_ip
+| eval mitre="T1059.004 Unix Shell + T1222.002 File Permissions Modification"
+| convert ctime(first) ctime(last)
+| sort -sessions

@@ -1,0 +1,31 @@
+<form version="1.1" theme="dark">
+  <label>Honeypot Overview</label>
+  <fieldset submitButton="false">
+    <input type="time" token="t">
+      <label>Time range</label>
+      <default><earliest>0</earliest><latest>now</latest></default>
+    </input>
+  </fieldset>
+  <row>
+    <panel><title>Connections</title><single><search><query>`hp` eventid=cowrie.session.connect | stats count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+    <panel><title>Unique attacker IPs</title><single><search><query>`hp` eventid=cowrie.session.connect | stats dc(src_ip)</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+    <panel><title>Logins accepted</title><single><search><query>`hp` eventid=cowrie.login.success | stats count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+    <panel><title>Commands run</title><single><search><query>`hp` eventid=cowrie.command.input | stats count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+    <panel><title>Distinct files dropped</title><single><search><query>`hp` eventid=cowrie.session.file_download | stats dc(shasum)</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></single></panel>
+  </row>
+  <row>
+    <panel><title>Connections per hour</title><chart><search><query>`hp` eventid=cowrie.session.connect | timechart span=1h count AS connections</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search><option name="charting.chart">area</option><option name="charting.legend.placement">none</option></chart></panel>
+  </row>
+  <row>
+    <panel><title>Countries by unique attacker IPs</title><chart><search><query>`hp` eventid=cowrie.session.connect | stats count by src_ip | iplocation src_ip | stats dc(src_ip) AS unique_ips by Country | sort -unique_ips | head 10</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search><option name="charting.chart">bar</option><option name="charting.legend.placement">none</option></chart></panel>
+    <panel><title>Attacker SSH tools (client banners)</title><table><search><query>`hp` eventid=cowrie.client.version | stats count AS connections dc(src_ip) AS ips by version | sort -connections | head 10</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></table></panel>
+  </row>
+  <row>
+    <panel><title>Top credentials (ranked by distinct IPs)</title><table><search><query>`hp` eventid IN ("cowrie.login.success","cowrie.login.failed") | stats count AS attempts dc(src_ip) AS ips by username password | sort -ips | head 10</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></table></panel>
+    <panel><title>Top commands</title><table><search><query>`hp` eventid=cowrie.command.input | eval command=substr(input,1,80) | stats count dc(src_ip) AS ips by command | sort -count | head 10</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></table></panel>
+  </row>
+  <row>
+    <panel><title>Files dropped by attackers</title><table><search><query>`hp` eventid=cowrie.session.file_download | fillnull value="(written on box)" url | stats count dc(src_ip) AS ips by shasum url | sort -count</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search></table></panel>
+    <panel><title>Anti-honeypot fingerprinting sessions per day</title><chart><search><query>`hp` eventid=cowrie.command.input input="*_filter_status*" | timechart span=1d dc(session) AS sessions</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search><option name="charting.chart">column</option><option name="charting.legend.placement">none</option></chart></panel>
+  </row>
+</form>

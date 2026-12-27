@@ -1,0 +1,9 @@
+# HP-08 SSH tunneling (T1572)
+# Severity: High | Schedule: every 15 min | Throttle: 24h per src_ip
+# Attacker requested SSH port forwarding (direct-tcpip). Cowrie logs and discards; nothing is relayed.
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m eventid=cowrie.direct-tcpip.request
+| stats count AS requests dc(dst_ip) AS destinations values(dst_ip) AS dst_ips values(dst_port) AS ports min(_time) AS first max(_time) AS last by src_ip
+| eval mitre="T1572 Protocol Tunneling"
+| convert ctime(first) ctime(last)
+| sort -requests

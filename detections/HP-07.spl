@@ -1,0 +1,11 @@
+# HP-07 Command obfuscation (T1027)
+# Severity: Medium | Schedule: every 15 min | Throttle: 24h per src_ip
+# Obfuscated shell commands: base64 decode, hex escapes, /./ path padding, eval. Zero-baseline for base64/eval. MITRE T1027.
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m eventid=cowrie.command.input
+| eval technique=case(match(input,"base64\s+(-d|--decode)"),"base64 decode", match(input,"(\\\\x[0-9a-fA-F]{2}){2,}"),"hex escapes", match(input,"/\./[a-z]"),"path padding (/./)", match(input,"\beval\s"),"eval")
+| where isnotnull(technique)
+| stats count dc(session) AS sessions values(technique) AS technique first(input) AS example min(_time) AS first max(_time) AS last by src_ip
+| eval mitre="T1027 Obfuscated Files or Information"
+| convert ctime(first) ctime(last)
+| sort -sessions

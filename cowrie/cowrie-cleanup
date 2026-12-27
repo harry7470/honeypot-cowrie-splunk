@@ -1,0 +1,3 @@
+0 3 * * * cowrie find /home/cowrie/cowrie/var/log/cowrie -name 'cowrie.json.*' -mtime +7 -delete
+5 3 * * * cowrie find /home/cowrie/cowrie/var/log/cowrie -name 'cowrie.log.*' -mtime +2 -delete
+10 3 * * * cowrie find /home/cowrie/cowrie/var/lib/cowrie/tty -type f -mtime +30 -delete

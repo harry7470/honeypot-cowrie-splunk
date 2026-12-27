@@ -1,0 +1,10 @@
+# HP-02 Sandbox/honeypot fingerprinting
+# Severity: Medium | Schedule: every 15 min | Throttle: 24h per src_ip
+# Detects shell probes reading /proc/self/status and NSpid to tell containers, sandboxes and honeypots from real hosts (MITRE T1497.001). Labels the _filter_ toolkit seen from 18 IPs in 5 network blocks.
+
+`hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m eventid=cowrie.command.input (input="*/proc/self/status*" OR input="*NSpid*" OR input="*_filter_status*" OR input="*_filter_try*")
+| eval match_type=if(match(input,"_filter_"),"known toolkit (_filter_ harness)","generic /proc sandbox check")
+| stats count dc(session) AS sessions min(_time) AS first max(_time) AS last values(match_type) AS match_type by src_ip
+| eval mitre="T1497.001 Virtualization/Sandbox Evasion: System Checks"
+| convert ctime(first) ctime(last)
+| sort -sessions
