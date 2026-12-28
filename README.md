@@ -58,11 +58,13 @@ flowchart LR
 
 **4. Outlaw botnet persistence.** 20 IPs wrote the well-known `mdrfckr` SSH key into `authorized_keys` (VirusTotal 32/59), giving the operator password-free access for later miner installs.
 
-**5. A honeypot-detection toolkit.** 18 IPs across 5 network blocks ran the same 9-test shell harness in ~2,000 sessions to decide whether the box was real. Replaying a recorded session showed **Cowrie passed every test**, but a separate profiling script exposes it anyway: Cowrie returns identical answers every session (same uptime, same fake GPU, same `last` entry), which a real machine never does.
+**5. A honeypot-detection toolkit.** 18 IPs across 5 network blocks ran the same 9-test shell harness in ~2,000 sessions to decide whether the box was real. Replaying a recorded session showed **Cowrie passed every test**. The weak point was Cowrie's default answers to a separate profiling script: a desktop GPU and Wi-Fi card on a cloud server, a boot date that changed on every restart, an empty `last` history. Those were fixed on Dec 27–28 (see *Anti-fingerprinting*).
 
 **6. A probe looking for AI-agent honeypots.** One automated session ran 25 marker-wrapped checks, including a disk-wide `grep` for text that research honeypots plant to catch AI hacking agents (prompt-injection bait). Either the tool avoids such traps or it *is* an AI agent avoiding them. The exact search strings are withheld so they cannot be used to tune evasion.
 
 **7. Tunneling attempts, none successful.** 915 SSH port-forwarding requests (Dec 15–24) tried to use the honeypot as a proxy. Reading Cowrie's source showed every one went to a fake channel that logs the first packet and closes. Nothing was ever relayed (see *Lessons*).
+
+**8. A proxy-harvesting checker that guesses one password an hour.** Three IPs (2.57.121[.]25, 2.57.121[.]112, 193.46.255[.]86) sending a fake PuTTY banner returned about hourly for two weeks. Each session tried one new password from its own wordlist (router defaults, first names, leaked passwords), typed no command, and asked for a tunnel to the same rented server in Paris (62.210.131[.]144:2535): a box that can reach it is a working proxy. One guess an hour stays under fail2ban and HP-05, so HP-09 was built for it. Seven other IPs ran the same idea by asking the honeypot to connect back to their own address.
 
 ---
 
@@ -78,14 +80,17 @@ flowchart LR
 | [HP-06](detections/HP-06.spl) | CPU/GPU hardware profiling | T1082 | Medium | Stage 1 of the Shellbot chain; excludes HP-02's actor |
 | [HP-07](detections/HP-07.spl) | Command obfuscation | T1027 | Medium | base64/eval never seen: zero-baseline rule, tested on synthetic input |
 | [HP-08](detections/HP-08.spl) | SSH tunneling | T1572 | High | Fired on live traffic 10 minutes after logging was restored |
+| [HP-09](detections/HP-09.spl) | Slow brute force over days | T1110.001 | Medium | 10+ passwords on 5+ of 7 days, ≤30 sessions a day; ignores scanners that never log in |
 
-![All eight detections scheduled and enabled in Splunk](screenshots/alerts.png)
+![The detections scheduled and enabled in Splunk](screenshots/alerts.png)
 
-All eight run every 15 minutes, throttle per source IP for 24 hours, and select events by **arrival time** in Splunk, not event time:
+HP-01 to HP-08 run every 15 minutes, throttle per source IP for 24 hours, and select events by **arrival time** in Splunk, not event time:
 
 ```
 `hp` earliest=-7d latest=now _index_earliest=-30m@m _index_latest=@m ...
 ```
+
+HP-09 looks for patience rather than bursts, so it runs hourly over the past 7 days by event time; late data is counted on a later run.
 
 The full Splunk export is in [`detections/savedsearches.conf`](detections/savedsearches.conf).
 

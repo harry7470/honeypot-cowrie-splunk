@@ -1,0 +1,12 @@
+# HP-09 Slow brute force (multi-day) (T1110.001)
+# Severity: Medium | Schedule: hourly | Throttle: 24h per src_ip
+# One IP guessing 10+ passwords across 5+ days, never more than 30 sessions a day. Evades rate limits and HP-05.
+# Uses a 7-day event-time window instead of arrival time: late data is simply counted on a later run.
+
+`hp` earliest=-7d@d latest=now eventid IN (cowrie.session.connect, cowrie.login.success, cowrie.login.failed)
+| bin _time span=1d
+| stats dc(session) as sessions count(eval(like(eventid,"cowrie.login.%"))) as logins values(password) as pw by _time src_ip
+| stats dc(_time) as days sum(sessions) as sessions max(sessions) as busiest_day sum(logins) as logins dc(pw) as passwords by src_ip
+| where days>=5 AND busiest_day<=30 AND passwords>=10
+| eval per_day=round(sessions/days,1)
+| sort - days
