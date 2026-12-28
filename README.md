@@ -159,4 +159,4 @@ The honeypot runs isolated from any personal network, cannot send mail, and rela
 
 ---
 
-**Author:** Harsh Patel · [GitHub](https://github.com/harsh301002) · [LinkedIn](https://www.linkedin.com/in/harsh-patel-21a14330a)
+**Author:** Harsh Patel · [GitHub](https://github.com/harry7470) · [LinkedIn](https://www.linkedin.com/in/harsh-patel-21a14330a)
