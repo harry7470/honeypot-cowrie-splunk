@@ -91,6 +91,20 @@ The full Splunk export is in [`detections/savedsearches.conf`](detections/saveds
 
 ---
 
+## Anti-fingerprinting (Dec 27)
+
+The fingerprinting scripts in Finding 6 check whether the box looks real. Three answers from Cowrie's defaults did not hold up, so they were changed and each change was tested by logging in as an attacker would:
+
+| Check | Cowrie default | Changed to | Why |
+|---|---|---|---|
+| `lspci` | 2009 AMD desktop board, GeForce GTX 650, **Wi-Fi card** | The droplet's own `lspci` (KVM/Virtio devices) | No datacenter server has Wi-Fi; the new output also matches `lscpu` (Xeon E5-2680 v4) |
+| Boot date (`uptime`, `last`, `/proc/uptime`) | Random 1–90 days, re-drawn on every restart | Pinned to one date by [`set-boot-offset.sh`](cowrie/set-boot-offset.sh), run before each start | A machine whose boot date jumps between visits is not a real machine |
+| `ssh -V` | OpenSSH 7.9p1 / OpenSSL 1.1.1a (2018) | OpenSSH 9.2p1 Debian-2+deb12u3 / OpenSSL 3.0.13 | Must match the SSH banner and the Debian 12 kernel Cowrie already reports |
+
+The SSH banner every scanner sees was already consistent (`OpenSSH_9.2p1 Debian-2+deb12u3`). `lspci` is a Python command in Cowrie, so a canned text file cannot override it; the file itself is replaced ([`cowrie/commands/lspci.py`](cowrie/commands/lspci.py)) and must be re-applied after a Cowrie upgrade. The boot-offset hook is prefixed with `-` in systemd so a script failure cannot stop the honeypot (the first attempt, with the script missing, did exactly that).
+
+Early check: sessions that ran `lspci` and then downloaded something went from 69% (18 IPs) before the change to 90% (5 IPs) in the first day after. That shows the cloud-VM hardware did not scare bots off; with five IPs it does not show an improvement. Still open: the load average is always `0.00`, and `last` shows no login history.
+
 ## Lessons (what the data corrected)
 
 **Event-time alerting silently missed late data.** The indexer is a laptop. While it sleeps, the forwarder queues logs and delivers them up to 12 hours late. The first alert version looked at "events from the last 15 minutes", so a backlog arriving at 10 a.m. stamped 3 a.m. was never checked: one alert fired in 19 hours. Switching to index-time windows (with overlap, plus throttling against duplicates) checks every event exactly once. Trade-off: an attack at 3 a.m. alerts when the laptop wakes.
@@ -109,6 +123,7 @@ The full Splunk export is in [`detections/savedsearches.conf`](detections/saveds
 
 ```
 cowrie/            cowrie.cfg, systemd unit, log-cleanup cron, ufw NAT rule and firewall status
+cowrie/            set-boot-offset.sh + systemd/boot-offset.conf, commands/lspci.py (anti-fingerprinting)
 splunk/forwarder/  inputs.conf (monitors cowrie.json), outputs.conf, limits.conf
 splunk/indexer/    props.conf (JSON parsing, UTC timestamps), indexes.conf, inputs.conf, web.conf, macros.conf
 splunk/            honeypot_overview.xml (Classic dashboard)
@@ -121,8 +136,9 @@ screenshots/       dashboard, alerts, investigation views
 1. Cloud VM: move real SSH to a high port with key-only login, install Cowrie as an unprivileged user, run it under systemd ([`cowrie/cowrie.service`](cowrie/cowrie.service)).
 2. Add the NAT redirect from [`cowrie/ufw-nat.rules`](cowrie/ufw-nat.rules) to `/etc/ufw/before.rules`; deny outbound mail ports.
 3. Install the Splunk Universal Forwarder; drop in [`splunk/forwarder/`](splunk/forwarder/) and set your indexer address.
-4. On the indexer: create the `honeypot` index, add [`props.conf`](splunk/indexer/props.conf) and the `hp` macro with your own IPs, import the dashboard and saved searches.
-5. Before writing any alert, run the search over all data and check what it actually returns.
+4. Optional: apply the anti-fingerprinting changes ([`cowrie/`](cowrie/)); test each by logging in to the honeypot.
+5. On the indexer: create the `honeypot` index, add [`props.conf`](splunk/indexer/props.conf) and the `hp` macro with your own IPs, import the dashboard and saved searches.
+6. Before writing any alert, run the search over all data and check what it actually returns.
 
 ## Limitations
 
