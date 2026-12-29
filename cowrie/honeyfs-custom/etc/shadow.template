@@ -1,0 +1,28 @@
+# Not the live file: the live hashes are unique to the sensor and would identify it.
+# Generate fresh hashes of random throwaway passwords, then substitute them:
+#   H1=$(mkpasswd -m yescrypt "$(openssl rand -base64 24)")
+#   H2=$(mkpasswd -m yescrypt "$(openssl rand -base64 24)")
+# 20774 = days since 1970-01-01 for 2026-11-17 (the pinned install date).
+root:<H1>:20774:0:99999:7:::
+daemon:*:20774:0:99999:7:::
+bin:*:20774:0:99999:7:::
+sys:*:20774:0:99999:7:::
+sync:*:20774:0:99999:7:::
+games:*:20774:0:99999:7:::
+man:*:20774:0:99999:7:::
+lp:*:20774:0:99999:7:::
+mail:*:20774:0:99999:7:::
+news:*:20774:0:99999:7:::
+uucp:*:20774:0:99999:7:::
+proxy:*:20774:0:99999:7:::
+www-data:*:20774:0:99999:7:::
+backup:*:20774:0:99999:7:::
+list:*:20774:0:99999:7:::
+irc:*:20774:0:99999:7:::
+_apt:*:20774:0:99999:7:::
+nobody:*:20774:0:99999:7:::
+systemd-network:!*:20774::::::
+systemd-timesync:!*:20774::::::
+messagebus:!:20774::::::
+sshd:!:20774::::::
+deploy:<H2>:20774:0:99999:7:::
